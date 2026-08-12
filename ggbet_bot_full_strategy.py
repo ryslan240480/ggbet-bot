@@ -4,12 +4,29 @@ import json
 import requests
 import telebot
 
-TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN')
-CHAT_ID = os.environ.get('CHAT_ID')
-API_KEY = os.environ.get('ODDS_API_KEY')
+REQUEST_TIMEOUT = 30
+
+
+def require_env(name):
+    value = os.environ.get(name)
+    if not value:
+        raise SystemExit(f"Не задана обязательная переменная окружения: {name}")
+    return value
+
+
+TELEGRAM_TOKEN = require_env('TELEGRAM_TOKEN')
+CHAT_ID = require_env('CHAT_ID')
+API_KEY = require_env('ODDS_API_KEY')
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 PREMATCH_FILE = "prematch_signals.json"
+
+
+def redact(text):
+    result = str(text)
+    for secret in (TELEGRAM_TOKEN, API_KEY):
+        result = result.replace(secret, '***')
+    return result
 
 def load_prematch_signals():
     if os.path.exists(PREMATCH_FILE):
@@ -31,14 +48,14 @@ def fetch_odds():
         'apiKey': API_KEY
     }
     try:
-        response = requests.get(url, params=params)
+        response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
         if response.status_code == 200:
             return response.json()
         else:
             print(f"Ошибка запроса: {response.status_code}")
             return []
     except Exception as e:
-        print(f"Ошибка получения данных: {e}")
+        print(f"Ошибка получения данных: {redact(e)}")
         return []
 
 def check_strategy():
@@ -93,5 +110,5 @@ if __name__ == "__main__":
         try:
             check_strategy()
         except Exception as e:
-            print(f"Ошибка в цикле: {e}")
+            print(f"Ошибка в цикле: {redact(e)}")
         time.sleep(60)
