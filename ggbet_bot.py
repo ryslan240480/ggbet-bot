@@ -3,11 +3,28 @@ import time
 import telebot
 import requests
 
-TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN')
-API_KEY = os.environ.get('API_KEY')
-CHAT_ID = os.environ.get('CHAT_ID')
+REQUEST_TIMEOUT = 30
+
+
+def require_env(name):
+    value = os.environ.get(name)
+    if not value:
+        raise SystemExit(f"Не задана обязательная переменная окружения: {name}")
+    return value
+
+
+TELEGRAM_TOKEN = require_env('TELEGRAM_TOKEN')
+API_KEY = require_env('API_KEY')
+CHAT_ID = require_env('CHAT_ID')
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
+
+
+def redact(text):
+    result = str(text)
+    for secret in (TELEGRAM_TOKEN, API_KEY):
+        result = result.replace(secret, '***')
+    return result
 
 def fetch_odds():
     url = 'https://api.the-odds-api.com/v4/sports/basketball_nba/odds'
@@ -17,7 +34,7 @@ def fetch_odds():
         'oddsFormat': 'decimal',
         'apiKey': API_KEY
     }
-    response = requests.get(url, params=params)
+    response = requests.get(url, params=params, timeout=REQUEST_TIMEOUT)
     if response.status_code == 200:
         data = response.json()
         matches = []
@@ -40,7 +57,7 @@ def send_telegram_message(message):
     try:
         bot.send_message(CHAT_ID, message)
     except Exception as e:
-        print(f"Ошибка отправки сообщения: {e}")
+        print(f"Ошибка отправки сообщения: {redact(e)}")
 
 if __name__ == "__main__":
     print("Бот запущен и работает...")
@@ -54,5 +71,5 @@ if __name__ == "__main__":
             else:
                 print("Подходящих матчей не найдено.")
         except Exception as e:
-            print(f"Ошибка в основном цикле: {e}")
+            print(f"Ошибка в основном цикле: {redact(e)}")
         time.sleep(60)
