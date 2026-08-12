@@ -1,97 +1,59 @@
-import os
-import time
-import json
-import requests
-import telebot
+from ggbet_common import (
+    MAX_ODDS,
+    create_bot,
+    fetch_odds,
+    get_env,
+    is_in_odds_range,
+    iter_h2h_pairs,
+    load_json,
+    make_sender,
+    run_loop,
+    save_json,
+)
 
-TELEGRAM_TOKEN = os.environ.get('TELEGRAM_TOKEN')
-CHAT_ID = os.environ.get('CHAT_ID')
-API_KEY = os.environ.get('ODDS_API_KEY')
-
-bot = telebot.TeleBot(TELEGRAM_TOKEN)
+API_KEY = get_env('ODDS_API_KEY', 'API_KEY')
+SPORT = 'basketball'
+BOOKMAKERS = 'ggbet'
 PREMATCH_FILE = "prematch_signals.json"
 
-def load_prematch_signals():
-    if os.path.exists(PREMATCH_FILE):
-        with open(PREMATCH_FILE, "r") as f:
-            return json.load(f)
-    return {}
+bot = create_bot()
+send_telegram_message = make_sender(bot)
 
-def save_prematch_signals(data):
-    with open(PREMATCH_FILE, "w") as f:
-        json.dump(data, f)
-
-def fetch_odds():
-    url = 'https://api.the-odds-api.com/v4/sports/basketball/odds'
-    params = {
-        'regions': 'eu',
-        'markets': 'h2h',
-        'oddsFormat': 'decimal',
-        'bookmakers': 'ggbet',
-        'apiKey': API_KEY
-    }
-    try:
-        response = requests.get(url, params=params)
-        if response.status_code == 200:
-            return response.json()
-        else:
-            print(f"Ошибка запроса: {response.status_code}")
-            return []
-    except Exception as e:
-        print(f"Ошибка получения данных: {e}")
-        return []
 
 def check_strategy():
-    data = fetch_odds()
-    tracked = load_prematch_signals()
+    data = fetch_odds(SPORT, API_KEY, bookmakers=BOOKMAKERS)
+    tracked = load_json(PREMATCH_FILE)
     updated_tracked = tracked.copy()
 
-    for event in data:
+    for event, (team1, team2) in iter_h2h_pairs(data):
         match_id = event["id"]
-        home = event["home_team"]
-        away = event["away_team"]
-        if not event.get("bookmakers"):
-            continue
+        home, away = event["home_team"], event["away_team"]
 
-        for bookmaker in event["bookmakers"]:
-            for market in bookmaker["markets"]:
-                if market["key"] != "h2h":
-                    continue
-                outcomes = market["outcomes"]
-                if len(outcomes) != 2:
-                    continue
-
-                team1, team2 = outcomes
-                odds1, odds2 = team1["price"], team2["price"]
-
-                if match_id not in tracked:
-                    if 1.6 <= odds1 <= 2.4 and 1.6 <= odds2 <= 2.4:
-                        if odds1 > odds2:
-                            chosen, wait_for = team1, team2
-                        else:
-                            chosen, wait_for = team2, team1
-                        msg = f"ПРЕДМАТЧ: {home} vs {away}\nСтавка: {chosen['name']} @ {chosen['price']}"
-                        bot.send_message(CHAT_ID, msg)
-                        updated_tracked[match_id] = {
-                            "match": f"{home} vs {away}",
-                            "team": chosen["name"],
-                            "opponent": wait_for["name"]
-                        }
+        if match_id not in tracked:
+            if is_in_odds_range(team1, team2):
+                if team1["price"] > team2["price"]:
+                    chosen, wait_for = team1, team2
                 else:
-                    opponent = tracked[match_id]["opponent"]
-                    for out in outcomes:
-                        if out["name"] == opponent and out["price"] >= 2.4:
-                            msg = f"ЛАЙВ-СИГНАЛ: {home} vs {away}\nСтавка на: {opponent} @ {out['price']}"
-                            bot.send_message(CHAT_ID, msg)
-                            break
+                    chosen, wait_for = team2, team1
+                send_telegram_message(
+                    f"ПРЕДМАТЧ: {home} vs {away}\nСтавка: {chosen['name']} @ {chosen['price']}"
+                )
+                updated_tracked[match_id] = {
+                    "match": f"{home} vs {away}",
+                    "team": chosen["name"],
+                    "opponent": wait_for["name"],
+                }
+        else:
+            opponent = tracked[match_id]["opponent"]
+            for out in (team1, team2):
+                if out["name"] == opponent and out["price"] >= MAX_ODDS:
+                    send_telegram_message(
+                        f"ЛАЙВ-СИГНАЛ: {home} vs {away}\nСтавка на: {opponent} @ {out['price']}"
+                    )
+                    break
 
-    save_prematch_signals(updated_tracked)
+    save_json(PREMATCH_FILE, updated_tracked)
+
 
 if __name__ == "__main__":
-    print("Бот запущен и работает...")
-    while True:
-        try:
-            check_strategy()
-        except Exception as e:
-            print(f"Ошибка в цикле: {e}")
-        time.sleep(60)
+    run_loop(check_strategy)
