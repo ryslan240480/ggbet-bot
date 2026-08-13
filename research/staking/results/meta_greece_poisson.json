@@ -1,0 +1,28 @@
+{
+  "tag": "greece_poisson",
+  "leagues": [
+    "G1"
+  ],
+  "matches": 3243,
+  "date_from": "2012-11-03",
+  "date_to": "2025-05-18",
+  "bets_available": 2690,
+  "bets": 2690,
+  "reused_bets": false,
+  "price": "avg",
+  "prob_source": "poisson",
+  "blend_weight": null,
+  "edge_threshold": 0.02,
+  "odds_range": [
+    1.35,
+    6.0
+  ],
+  "sample_mode": null,
+  "edge_mode": "real",
+  "target_edge": null,
+  "mean_odds": 2.824,
+  "hit_rate": 0.339,
+  "realised_edge_per_unit": -0.1,
+  "mc_runs": 300,
+  "initial_bank": 1000.0
+}
