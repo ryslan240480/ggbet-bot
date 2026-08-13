@@ -208,6 +208,15 @@ def test_maryin_calculator_example_from_the_spreadsheet():
     assert maryin.stake(1000.0, 1000.0, 3.3, 0.35) == pytest.approx(19.78, abs=0.01)
 
 
+def test_maryin_scales_linearly_with_the_base_percentage():
+    """The whole price ladder is set by the base at odds 2.0."""
+    for odds in (1.1, 1.5, 3.0, 10.0):
+        five = Maryin(name="5%", pct=0.05).stake(1000.0, 1000.0, odds, 0.5)
+        for pct in (0.005, 0.01):
+            scaled = Maryin(name="base", pct=pct).stake(1000.0, 1000.0, odds, 0.5)
+            assert scaled == pytest.approx(five * pct / 0.05)
+
+
 def test_maryin_skips_impossible_prices():
     maryin = Maryin(name="maryin", pct=0.03)
     assert maryin.stake(1000.0, 1000.0, 1.0, 0.9) == 0.0
@@ -235,7 +244,7 @@ def test_maryin_dynamic_scales_with_the_current_bank():
 
 def test_maryin_is_part_of_the_report_grid():
     names = [s.name for s in default_strategies() if isinstance(s, Maryin)]
-    assert len(names) == 6
+    assert len(names) == 10
 
 
 def test_simulator_stops_betting_once_the_bank_is_busted():

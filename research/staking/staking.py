@@ -151,8 +151,8 @@ def default_strategies() -> list[Strategy]:
     strategies.append(
         Kelly(name="Келлі 0.25 з лімітом 2% банку", fraction=0.25, cap=0.02, pct=0.0)
     )
-    for pct in (0.02, 0.03, 0.05):
-        label = f"{pct * 100:g}%"
+    for pct in (0.005, 0.01, 0.02, 0.03, 0.05):
+        label = f"{pct * 100:g}%".replace(".", ",")
         strategies.append(
             Maryin(name=f"Мар'їн фікс (база {label})", pct=pct)
         )
