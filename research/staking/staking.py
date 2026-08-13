@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -47,6 +48,26 @@ class Kelly(Strategy):
             return 0.0
         full = edge / (odds - 1.0)
         return min(full * self.fraction, self.cap) * bank
+
+
+@dataclass
+class Maryin(Strategy):
+    """Мар'їн (2010): stake = base / sqrt(odds - 1), base is the stake at odds 2.0.
+
+    Derived from the assumption that a bettor keeps the same expected profit per
+    bet across prices, i.e. the edge scales as ``R * sqrt(k - 1)``. Substituting
+    that edge into the Kelly stake ``r * B / (k - 1)`` gives ``R * B / sqrt(k - 1)``,
+    so the rule needs no probability estimate at all — only the price.
+    ``pct`` is the base stake at odds 2.0 (the ``S`` of the article).
+    """
+
+    dynamic: bool = False
+
+    def stake(self, bank: float, initial_bank: float, odds: float, prob: float) -> float:
+        if odds <= 1.0:
+            return 0.0
+        base = self.pct * (bank if self.dynamic else initial_bank)
+        return base / math.sqrt(odds - 1.0)
 
 
 @dataclass
@@ -130,6 +151,16 @@ def default_strategies() -> list[Strategy]:
     strategies.append(
         Kelly(name="Келлі 0.25 з лімітом 2% банку", fraction=0.25, cap=0.02, pct=0.0)
     )
+    for pct in (0.02, 0.03, 0.05):
+        label = f"{pct * 100:g}%"
+        strategies.append(
+            Maryin(name=f"Мар'їн фікс (база {label})", pct=pct)
+        )
+        strategies.append(
+            Maryin(
+                name=f"Мар'їн від банку (база {label})", pct=pct, dynamic=True
+            )
+        )
     strategies.append(Martingale(name="Мартінгейл (база 1%)", pct=0.01))
     strategies.append(
         Martingale(name="Мартінгейл ліміт 5 кроків (база 1%)", pct=0.01, max_steps=5)

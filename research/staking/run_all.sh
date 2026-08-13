@@ -37,4 +37,10 @@ python3 backtest.py --tag synthetic2pct --reuse-bets --sample-size 4624 \
 
 python3 edge_scan.py --tag greece --leagues G1
 python3 edge_scan.py --tag europe --thresholds 0.02
+
+# Мар'їн's edge-vs-price hypothesis: is the realised edge proportional to
+# sqrt(k - 1), as his stake formula assumes?
+python3 maryin_check.py --tag europe --price max --prob-source market
+python3 maryin_check.py --tag greece --leagues G1 --price max --prob-source market
+
 python3 report.py

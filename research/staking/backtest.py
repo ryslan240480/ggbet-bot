@@ -272,6 +272,8 @@ def _strategy_kwargs(strategy: staking.Strategy) -> dict[str, object]:
     if isinstance(strategy, staking.Kelly):
         kwargs["fraction"] = strategy.fraction
         kwargs["cap"] = strategy.cap
+    if isinstance(strategy, staking.Maryin):
+        kwargs["dynamic"] = strategy.dynamic
     if isinstance(strategy, staking.Martingale):
         kwargs["multiplier"] = strategy.multiplier
         kwargs["max_steps"] = strategy.max_steps

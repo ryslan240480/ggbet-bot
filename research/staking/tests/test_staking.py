@@ -24,7 +24,9 @@ from staking import (  # noqa: E402
     FlatDynamic,
     Kelly,
     Martingale,
+    Maryin,
     Strategy,
+    default_strategies,
     simulate,
 )
 
@@ -167,6 +169,73 @@ def test_dalembert_and_fibonacci_progressions():
         units.append(fib.stake(1000.0, 1000.0, 2.0, 0.5) / 10.0)
         fib.update(-1.0)
     assert units == [1, 1, 2, 3, 5]
+
+
+def test_maryin_stake_matches_the_article_table():
+    """Мар'їн: stake(k) = S / sqrt(k - 1) with S the 5% stake at odds 2.0."""
+    maryin = Maryin(name="maryin", pct=0.05)
+    expected = {  # from the table in «Залежність переваги і суми ставки...»
+        1.1: 15.81,
+        1.2: 11.18,
+        1.5: 7.07,
+        2.0: 5.00,
+        3.0: 3.54,
+        5.0: 2.50,
+        10.0: 1.67,
+        20.0: 1.15,
+    }
+    for odds, pct_of_bank in expected.items():
+        stake = maryin.stake(1000.0, 1000.0, odds, 0.5)
+        assert stake == pytest.approx(pct_of_bank * 10.0, abs=0.05)
+
+
+def test_maryin_matches_kelly_when_the_edge_follows_his_model():
+    """With edge r = R * sqrt(k - 1), full Kelly collapses to R / sqrt(k - 1)."""
+    base_edge = 0.05
+    kelly = Kelly(name="kelly", fraction=1.0, pct=0.0)
+    maryin = Maryin(name="maryin", pct=base_edge)
+    for odds in (1.5, 2.0, 3.3, 5.0):
+        edge = base_edge * (odds - 1.0) ** 0.5
+        prob = (1.0 + edge) / odds
+        assert kelly.stake(1000.0, 1000.0, odds, prob) == pytest.approx(
+            maryin.stake(1000.0, 1000.0, odds, prob), rel=1e-9
+        )
+
+
+def test_maryin_calculator_example_from_the_spreadsheet():
+    """kelly_calc.xlsx: base 30 UAH at odds 3.3 gives 30 / sqrt(2.3)."""
+    maryin = Maryin(name="maryin", pct=0.03)
+    assert maryin.stake(1000.0, 1000.0, 3.3, 0.35) == pytest.approx(19.78, abs=0.01)
+
+
+def test_maryin_skips_impossible_prices():
+    maryin = Maryin(name="maryin", pct=0.03)
+    assert maryin.stake(1000.0, 1000.0, 1.0, 0.9) == 0.0
+    assert maryin.stake(1000.0, 1000.0, 0.5, 0.9) == 0.0
+
+
+def test_maryin_stake_is_capped_by_the_bank():
+    # At odds 1.01 the formula asks for 10x the bank; the simulator must clip it.
+    odds = np.array([1.01])
+    probs = np.array([0.99])
+    result = simulate(
+        Maryin(name="maryin", pct=1.0), odds, probs, np.array([0.0]), np.array([0.0])
+    )
+    assert result.final_bank == pytest.approx(0.0)
+    assert result.ruined
+
+
+def test_maryin_dynamic_scales_with_the_current_bank():
+    fixed = Maryin(name="fixed", pct=0.03)
+    dynamic = Maryin(name="dynamic", pct=0.03, dynamic=True)
+    assert fixed.stake(500.0, 1000.0, 3.0, 0.4) == pytest.approx(
+        2.0 * dynamic.stake(500.0, 1000.0, 3.0, 0.4)
+    )
+
+
+def test_maryin_is_part_of_the_report_grid():
+    names = [s.name for s in default_strategies() if isinstance(s, Maryin)]
+    assert len(names) == 6
 
 
 def test_simulator_stops_betting_once_the_bank_is_busted():
