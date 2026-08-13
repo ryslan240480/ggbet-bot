@@ -6,3 +6,5 @@ run_all.log
 __pycache__/
 .pytest_cache/
 *.log
+# Intermediate HTML for the PDF export (regenerate with report_pdf.py)
+REPORT.html

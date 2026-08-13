@@ -6,3 +6,4 @@ flake8
 pandas
 numpy
 matplotlib
+markdown
