@@ -1,0 +1,7 @@
+prob_source,price,threshold,bets,mean_odds,model_edge_pct,realised_roi_pct,hit_rate
+poisson,avg,0.02,83292,3.112,21.07,-9.17,0.322
+poisson,max,0.02,94204,3.21,25.73,-2.66,0.33
+market,avg,0.02,42,2.309,17.81,-27.35,0.31
+market,max,0.02,32124,3.23,4.35,2.19,0.354
+blend,avg,0.02,23780,3.189,5.91,-8.3,0.315
+blend,max,0.02,80291,3.337,7.8,-2.36,0.316

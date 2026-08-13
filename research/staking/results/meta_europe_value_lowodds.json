@@ -1,0 +1,26 @@
+{
+  "tag": "europe_value_lowodds",
+  "leagues": "all",
+  "matches": 100232,
+  "date_from": "2012-09-15",
+  "date_to": "2025-06-01",
+  "bets_available": 16135,
+  "bets": 16135,
+  "reused_bets": false,
+  "price": "max",
+  "prob_source": "market",
+  "blend_weight": null,
+  "edge_threshold": 0.02,
+  "odds_range": [
+    1.35,
+    2.5
+  ],
+  "sample_mode": null,
+  "edge_mode": "real",
+  "target_edge": null,
+  "mean_odds": 2.09,
+  "hit_rate": 0.4836,
+  "realised_edge_per_unit": 0.0472,
+  "mc_runs": 200,
+  "initial_bank": 1000.0
+}

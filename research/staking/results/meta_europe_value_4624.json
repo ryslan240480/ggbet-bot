@@ -1,0 +1,23 @@
+{
+  "tag": "europe_value_4624",
+  "leagues": "all",
+  "matches": null,
+  "date_from": "2012-09-29",
+  "date_to": "2025-06-01",
+  "bets_available": 32124,
+  "bets": 4624,
+  "reused_bets": true,
+  "price": null,
+  "prob_source": null,
+  "blend_weight": null,
+  "edge_threshold": null,
+  "odds_range": null,
+  "sample_mode": "random",
+  "edge_mode": "real",
+  "target_edge": null,
+  "mean_odds": 3.238,
+  "hit_rate": 0.3595,
+  "realised_edge_per_unit": 0.0391,
+  "mc_runs": 300,
+  "initial_bank": 1000.0
+}

@@ -1,0 +1,9 @@
+-r requirements.txt
+pytest
+pytest-cov
+flake8
+# research/staking backtest
+pandas
+numpy
+matplotlib
+markdown
